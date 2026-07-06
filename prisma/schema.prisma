@@ -1,0 +1,348 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// TOKO
+// ============================================
+model Toko {
+  id              String    @id @default(cuid())
+  nama            String
+  alamat          String?
+  telepon         String?   @unique
+
+  tipeAkses       TipeAkses @default(TRIAL)
+  statusAktif     Boolean   @default(true)
+  tanggalDaftar   DateTime  @default(now())
+  jatuhTempo      DateTime
+  gracePeriodHari Int       @default(7)
+
+  licenseKey       String?   @db.Text
+  licenseIssuedAt  DateTime?
+  licenseExpiredAt DateTime?
+  lastRunAt        DateTime?
+
+  waNumber        String?
+  waNotifAktif    Boolean @default(true)
+  waLaporanHarian Boolean @default(true)
+  waAlertStok     Boolean @default(true)
+  waJamLaporan    String  @default("21:00")
+
+  deviceId       String?   @unique
+  deviceToken    String?
+  terakhirOnline DateTime?
+
+  users               User[]
+  kategori            Kategori[]
+  produk              Produk[]
+  transaksi           Transaksi[]
+  pelanggan           Pelanggan[]
+  pembayaranLangganan PembayaranLangganan[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum TipeAkses {
+  TRIAL
+  AKTIF
+  GRACE_PERIOD
+  SUSPENDED
+  CHURNED
+}
+
+model User {
+  id     String  @id @default(cuid())
+  tokoId String
+  nama   String
+  pin    String
+  role   Role    @default(KASIR)
+  aktif  Boolean @default(true)
+
+  toko      Toko        @relation(fields: [tokoId], references: [id], onDelete: Cascade)
+  transaksi Transaksi[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tokoId])
+}
+
+enum Role {
+  OWNER
+  KASIR
+}
+
+model Kategori {
+  id     String @id @default(cuid())
+  tokoId String
+  nama   String
+  urutan Int    @default(0)
+
+  toko   Toko     @relation(fields: [tokoId], references: [id], onDelete: Cascade)
+  produk Produk[]
+
+  @@unique([tokoId, nama])
+  @@index([tokoId])
+}
+
+model Produk {
+  id          String  @id @default(cuid())
+  tokoId      String
+  kategoriId  String?
+  nama        String
+  harga       Int
+  hargaModal  Int?
+  stok        Int     @default(0)
+  stokMinimal Int     @default(5)
+  barcode     String?
+  satuan      String  @default("pcs")
+  aktif       Boolean @default(true)
+
+  toko          Toko            @relation(fields: [tokoId], references: [id], onDelete: Cascade)
+  kategori      Kategori?       @relation(fields: [kategoriId], references: [id])
+  itemTransaksi ItemTransaksi[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tokoId, aktif])
+  @@index([tokoId, kategoriId])
+  @@index([barcode])
+}
+
+model Transaksi {
+  id          String  @id @default(cuid())
+  tokoId      String
+  userId      String
+  pelangganId String?
+
+  nomorStruk String
+  subtotal   Int
+  diskon     Int    @default(0)
+  total      Int
+
+  metodeBayar MetodeBayar     @default(TUNAI)
+  dibayar     Int
+  kembalian   Int             @default(0)
+  status      StatusTransaksi @default(SELESAI)
+  catatan     String?
+
+  toko      Toko            @relation(fields: [tokoId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id])
+  pelanggan Pelanggan?      @relation(fields: [pelangganId], references: [id])
+  items     ItemTransaksi[]
+  hutang    Hutang?
+
+  createdAt DateTime @default(now())
+
+  @@index([tokoId, createdAt])
+  @@index([nomorStruk])
+}
+
+model ItemTransaksi {
+  id          String @id @default(cuid())
+  transaksiId String
+  produkId    String
+
+  namaProduk  String
+  hargaSatuan Int
+  hargaModal  Int?
+  jumlah      Int
+  subtotal    Int
+
+  transaksi Transaksi @relation(fields: [transaksiId], references: [id], onDelete: Cascade)
+  produk    Produk    @relation(fields: [produkId], references: [id])
+
+  @@index([transaksiId])
+}
+
+enum MetodeBayar {
+  TUNAI
+  QRIS
+  TRANSFER
+}
+
+enum StatusTransaksi {
+  SELESAI
+  DIBATALKAN
+  HUTANG
+}
+
+model Pelanggan {
+  id      String  @id @default(cuid())
+  tokoId  String
+  nama    String
+  telepon String?
+
+  toko      Toko        @relation(fields: [tokoId], references: [id], onDelete: Cascade)
+  transaksi Transaksi[]
+  hutang    Hutang[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tokoId])
+}
+
+model Hutang {
+  id          String @id @default(cuid())
+  pelangganId String
+  transaksiId String @unique
+
+  jumlah  Int
+  dibayar Int          @default(0)
+  sisa    Int
+  status  StatusHutang @default(BELUM_LUNAS)
+  catatan String?
+
+  pelanggan  Pelanggan          @relation(fields: [pelangganId], references: [id])
+  transaksi  Transaksi          @relation(fields: [transaksiId], references: [id])
+  pembayaran PembayaranHutang[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([pelangganId, status])
+}
+
+model PembayaranHutang {
+  id       String  @id @default(cuid())
+  hutangId String
+  jumlah   Int
+  catatan  String?
+
+  hutang Hutang @relation(fields: [hutangId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+enum StatusHutang {
+  BELUM_LUNAS
+  LUNAS
+}
+
+model PembayaranLangganan {
+  id      String                    @id @default(cuid())
+  tokoId  String
+  jumlah  Int                       @default(50000)
+  periode String
+  status  StatusPembayaranLangganan @default(MENUNGGU)
+  bukti   String?
+  catatan String?
+
+  kode        String?   @unique
+  kodeExpired DateTime?
+  digunakan   Boolean   @default(false)
+  digunakanAt DateTime?
+
+  buktiTransfer   String?
+  bankTujuan      String?
+  jumlahTransfer  Int?
+  tanggalTransfer DateTime?
+  namaPengirim    String?
+  catatanKlien    String?
+
+  approvedBy   String?
+  approvedAt   DateTime?
+  rejectedBy   String?
+  rejectedAt   DateTime?
+  rejectReason String?
+
+  toko Toko @relation(fields: [tokoId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tokoId, periode])
+  @@index([status])
+  @@index([kode])
+}
+
+enum StatusPembayaranLangganan {
+  MENUNGGU
+  PENDING_REVIEW
+  DIKONFIRMASI
+  DIGUNAKAN
+  DITOLAK
+  GAGAL
+}
+
+model Rekening {
+  id       String  @id @default(cuid())
+  bank     String
+  nomor    String
+  atasNama String
+  aktif    Boolean @default(true)
+  urutan   Int     @default(0)
+  catatan  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([aktif, urutan])
+}
+
+// ============================================
+// ADMIN
+// ============================================
+model Admin {
+  id       String  @id @default(cuid())
+  nama     String
+  username String  @unique
+  nomorWA  String  @unique
+  aktif    Boolean @default(true)
+
+  otps AdminOtp[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdminOtp {
+  id        String   @id @default(cuid())
+  adminId   String
+  kode      String
+  expiredAt DateTime
+  digunakan Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, digunakan])
+  @@index([kode])
+}
+
+// ============================================
+// REGISTER OTP (untuk verifikasi nomor WA sebelum daftar)
+// ============================================
+model TokoRegisterOtp {
+  id        String   @id @default(cuid())
+  telepon   String
+  kode      String
+  expiredAt DateTime
+  verified  Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([telepon, verified])
+}
+
+model ReminderLog {
+  id        String   @id @default(cuid())
+  tokoId    String
+  jenis     String
+  targetWA  String
+  message   String   @db.Text
+  status    String
+  errorMsg  String?
+  createdAt DateTime @default(now())
+
+  @@index([tokoId, jenis, createdAt])
+}
