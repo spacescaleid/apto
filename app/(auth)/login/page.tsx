@@ -1,7 +1,18 @@
-﻿import { redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/auth/LoginForm"
+import { DemoAccount } from "@/components/auth/DemoAccount"
 import { getSession } from "@/lib/auth"
 import Link from "next/link"
+
+// Akun contoh untuk pengunjung portfolio. Bisa dimatikan lewat env
+// NEXT_PUBLIC_SHOW_DEMO_ACCOUNT=false kalau tidak ingin dipublikasikan.
+const SHOW_DEMO = process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNT !== "false"
+
+const DEMO_ACCOUNT = {
+  telepon: "081234567890",
+  pin: "111111",
+  label: "akun demo",
+}
 
 export default async function LoginPage() {
   const session = await getSession()
@@ -28,6 +39,14 @@ export default async function LoginPage() {
           </div>
 
           <LoginForm />
+
+          {SHOW_DEMO && <DemoAccount account={DEMO_ACCOUNT} />}
+
+          {SHOW_DEMO && (
+            <p className="mt-2 text-center text-11 text-pos-gray-400">
+              login sebagai kasir pakai PIN 222222
+            </p>
+          )}
         </div>
 
         <div className="text-center mt-6 space-y-3">
