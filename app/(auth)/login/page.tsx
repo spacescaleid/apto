@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/auth/LoginForm"
 import { DemoAccount } from "@/components/auth/DemoAccount"
 import { getSession } from "@/lib/auth"
+import { isRegistrationOpen } from "@/lib/features"
 import Link from "next/link"
 
 // Akun contoh untuk pengunjung portfolio. Bisa dimatikan lewat env
@@ -50,17 +51,26 @@ export default async function LoginPage() {
         </div>
 
         <div className="text-center mt-6 space-y-3">
-          <p className="text-sm text-pos-gray-600">
-            Belum punya akun?{" "}
-            <Link
-              href="/register"
-              className="text-pos-primary-800 font-semibold hover:underline"
-            >
-              Daftar gratis
-            </Link>
-          </p>
+          {isRegistrationOpen() ? (
+            <p className="text-sm text-pos-gray-600">
+              Belum punya akun?{" "}
+              <Link
+                href="/register"
+                className="text-pos-primary-800 font-semibold hover:underline"
+              >
+                Daftar gratis
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-pos-gray-600">
+              Versi demo untuk showcase.{" "}
+              <span className="text-pos-gray-500">
+                Pakai akun contoh di atas.
+              </span>
+            </p>
+          )}
           <p className="text-11 text-pos-gray-400">
-            Trial 30 hari · Tanpa kartu kredit
+            Apto · Aplikasi Kasir & Stok
           </p>
         </div>
       </div>

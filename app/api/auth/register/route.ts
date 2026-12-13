@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { hashPin } from "@/lib/auth"
+import { isRegistrationOpen } from "@/lib/features"
 import { z } from "zod"
 
 const registerSchema = z.object({
@@ -30,6 +31,13 @@ function normalizePhone(phone: string): string {
 
 export async function POST(request: Request) {
   try {
+    if (!isRegistrationOpen()) {
+      return NextResponse.json(
+        { error: "Pendaftaran sedang ditutup." },
+        { status: 403 }
+      )
+    }
+
     const body = await request.json()
     const data = registerSchema.parse(body)
 
