@@ -60,6 +60,8 @@ Set di Project → Settings → Environment Variables (Production dan Preview):
 | `NEXT_PUBLIC_APP_NAME` | `Apto` |
 | `NEXT_PUBLIC_APP_VERSION` | `0.1.0` |
 | `NEXT_PUBLIC_SUPPORT_WA` | nomor WA kamu, atau biarkan placeholder |
+| `ALLOW_REGISTRATION` | `false` untuk showcase (default). `true` membuka pendaftaran toko. |
+| `NEXT_PUBLIC_SHOW_DEMO_ACCOUNT` | `true` untuk menampilkan kartu akun contoh di `/login`. |
 
 Opsional:
 - `FONNTE_TOKEN` — biarkan **kosong**. Tanpa token, `sendWhatsApp` hanya log warning dan return gagal, alur inti tetap jalan.
@@ -88,12 +90,12 @@ Build di Vercel sudah otomatis menjalankan `prisma generate` lewat `postinstall`
 1. Buka `/preview` — halaman ini publik dan bagus sebagai landing showcase.
 2. Buka `/login` lalu coba akun demo di atas.
 3. Buka `/admin/login` lalu masuk dengan password dari `.admin-password.txt`.
-4. Cek `/expired` dan `/register` masih bisa dibuka.
+4. Cek `/register` menampilkan "Pendaftaran Ditutup".
 
 ## Catatan keamanan untuk showcase publik
 
 - `ADMIN_PASSWORD` opsional: set di env sebelum seed kalau ingin password tertentu. Password default `admin12345` sudah dihapus.
-- Pendaftaran toko baru memang dibuka. Kalau khawatir ada yang mengisi data sampah, matikan sementara route `/register` atau tambahkan captcha.
+- Pendaftaran toko ditutup lewat `ALLOW_REGISTRATION=false`. Halaman `/register` menampilkan pesan "Pendaftaran Ditutup" dan API `POST /api/auth/register` mengembalikan 403. Buka lagi dengan `ALLOW_REGISTRATION=true`.
 - Jangan commit `.env`. File `.env*` sudah di-ignore.
 - `prisma studio` hanya untuk lokal, jangan diekspos.
 
