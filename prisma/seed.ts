@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client"
 import bcrypt from "bcryptjs"
+import { randomBytes } from "crypto"
 
 const prisma = new PrismaClient()
 
@@ -23,14 +24,24 @@ async function main() {
   // ============================================
   // ADMIN
   // ============================================
+  // Password admin diambil dari ADMIN_PASSWORD kalau ada. Tanpa itu, dibuat
+  // acak dan dicetak sekali, supaya tidak pernah ada password default publik.
+  const adminPassword =
+    process.env.ADMIN_PASSWORD || randomBytes(9).toString("base64url")
   await prisma.admin.create({
     data: {
       nama: "Admin Apto",
       username: "admin",
-      password: await bcrypt.hash("admin12345", 10),
+      password: await bcrypt.hash(adminPassword, 10),
     },
   })
-  console.log("✓ Admin dibuat (username: admin, password: admin12345)")
+  console.log("✓ Admin dibuat (username: admin)")
+  if (process.env.ADMIN_PASSWORD) {
+    console.log("  Password diambil dari ADMIN_PASSWORD")
+  } else {
+    console.log(`  Password acak: ${adminPassword}`)
+    console.log("  Simpan sekarang, tidak akan ditampilkan lagi.")
+  }
 
   // ============================================
   // REKENING
@@ -309,7 +320,7 @@ async function main() {
   console.log("")
   console.log("🔐 Login Admin:")
   console.log("   Username: admin")
-  console.log("   Password: admin12345")
+  console.log("   Password: lihat output di atas")
   console.log("")
 }
 

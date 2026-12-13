@@ -2,6 +2,21 @@
 
 Panduan singkat untuk menaruh Apto sebagai showcase portfolio.
 
+## Status deploy saat ini
+
+- **URL production:** https://apto-nine.vercel.app
+- **Database:** Neon, region Singapore, pooling aktif
+- **Project Vercel:** `apto` (akun `websitej33-3694`)
+- Deploy ulang: `npx vercel --prod` dari folder project.
+
+Akun demo:
+
+| Peran | Login |
+|---|---|
+| Toko (owner) | `081234567890` / PIN `111111` |
+| Toko (kasir) | `081234567890` / PIN `222222` |
+| Admin panel | `admin` — password ada di `.admin-password.txt` (lokal, tidak di-commit) |
+
 ## 1. Siapkan database (Neon)
 
 1. Buka https://neon.tech, daftar, buat project baru. Region pilih Singapore kalau tersedia.
@@ -21,15 +36,17 @@ npx prisma db push
 npm run db:seed
 ```
 
-Setelah seed, akun demo yang bisa dipakai pengunjung portfolio:
+Setelah seed, akun demo:
 
-| Peran | Login | Sandi |
-|---|---|---|
-| Toko (owner) | `081234567890` | PIN `111111` |
-| Toko (kasir) | `081234567890` | PIN `222222` |
-| Admin panel | `admin` | `admin12345` |
+| Peran | Login |
+|---|---|
+| Toko (owner) | `081234567890` / PIN `111111` |
+| Toko (kasir) | `081234567890` / PIN `222222` |
+| Admin panel | `admin` / lihat `.admin-password.txt` |
 
-Toko demo diset berlaku 10 tahun supaya showcase tidak kedaluwarsa.
+Password admin tidak lagi hardcode. `npm run db:seed` memakai `ADMIN_PASSWORD`
+kalau diset, kalau tidak, membuat password acak dan mencetaknya sekali ke
+terminal. Toko demo berlaku 10 tahun supaya showcase tidak kedaluwarsa.
 
 ## 3. Env yang wajib di Vercel
 
@@ -70,12 +87,12 @@ Build di Vercel sudah otomatis menjalankan `prisma generate` lewat `postinstall`
 
 1. Buka `/preview` — halaman ini publik dan bagus sebagai landing showcase.
 2. Buka `/login` lalu coba akun demo di atas.
-3. Buka `/admin/login` lalu coba `admin` / `admin12345`.
+3. Buka `/admin/login` lalu masuk dengan password dari `.admin-password.txt`.
 4. Cek `/expired` dan `/register` masih bisa dibuka.
 
 ## Catatan keamanan untuk showcase publik
 
-- Ganti password admin setelah deploy, jangan biarkan `admin12345` publik.
+- `ADMIN_PASSWORD` opsional: set di env sebelum seed kalau ingin password tertentu. Password default `admin12345` sudah dihapus.
 - Pendaftaran toko baru memang dibuka. Kalau khawatir ada yang mengisi data sampah, matikan sementara route `/register` atau tambahkan captcha.
 - Jangan commit `.env`. File `.env*` sudah di-ignore.
 - `prisma studio` hanya untuk lokal, jangan diekspos.
