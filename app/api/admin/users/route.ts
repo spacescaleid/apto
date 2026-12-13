@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { getAdminSession } from "@/lib/adminAuth"
+import { getAdminSession, hashPassword } from "@/lib/adminAuth"
 import { z } from "zod"
 
 const createSchema = z.object({
@@ -10,10 +10,12 @@ const createSchema = z.object({
     .min(3, "Username minimal 3 karakter")
     .max(30)
     .regex(/^[a-z0-9_]+$/, "Hanya huruf kecil, angka, underscore"),
+  password: z.string().min(8, "Password minimal 8 karakter"),
   nomorWA: z
     .string()
     .min(10, "Nomor WA minimal 10 digit")
-    .regex(/^[0-9]+$/, "Hanya angka"),
+    .regex(/^[0-9]+$/, "Hanya angka")
+    .optional(),
 })
 
 export async function GET() {
@@ -52,17 +54,20 @@ export async function POST(request: Request) {
     const body = await request.json()
     const data = createSchema.parse(body)
 
-    // Normalisasi nomor WA
-    let nomorWA = data.nomorWA.trim()
-    if (nomorWA.startsWith("0")) nomorWA = "62" + nomorWA.slice(1)
-    else if (nomorWA.startsWith("8")) nomorWA = "62" + nomorWA
+    // Normalisasi nomor WA (opsional)
+    let nomorWA: string | undefined
+    if (data.nomorWA) {
+      nomorWA = data.nomorWA.trim()
+      if (nomorWA.startsWith("0")) nomorWA = "62" + nomorWA.slice(1)
+      else if (nomorWA.startsWith("8")) nomorWA = "62" + nomorWA
+    }
 
     // Cek duplikat
     const existing = await db.admin.findFirst({
       where: {
         OR: [
           { username: data.username.toLowerCase().trim() },
-          { nomorWA },
+          ...(nomorWA ? [{ nomorWA }] : []),
         ],
       },
     })
@@ -84,7 +89,8 @@ export async function POST(request: Request) {
       data: {
         nama: data.nama.trim(),
         username: data.username.toLowerCase().trim(),
-        nomorWA,
+        password: await hashPassword(data.password),
+        nomorWA: nomorWA || null,
       },
       select: {
         id: true,

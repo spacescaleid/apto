@@ -15,7 +15,7 @@ interface Admin {
   id: string
   nama: string
   username: string
-  nomorWA: string
+  nomorWA: string | null
   aktif: boolean
   createdAt: string
 }
@@ -117,7 +117,7 @@ export function KelolaAdmin({ currentAdminId }: Props) {
                   </div>
                   <div className="text-xs text-slate-400 mt-0.5 space-y-0.5">
                     <p>@ {admin.username}</p>
-                    <p>📱 {admin.nomorWA}</p>
+                    {admin.nomorWA && <p>📱 {admin.nomorWA}</p>}
                   </div>
                 </div>
 
@@ -215,12 +215,17 @@ function ModalTambahAdmin({
   onClose: () => void
   onSuccess: () => void
 }) {
-  const [form, setForm] = useState({ nama: "", username: "", nomorWA: "" })
+  const [form, setForm] = useState({
+    nama: "",
+    username: "",
+    password: "",
+    nomorWA: "",
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
   const handleSubmit = async () => {
-    if (!form.nama || !form.username || !form.nomorWA) return
+    if (!form.nama || !form.username || !form.password) return
 
     setLoading(true)
     setError("")
@@ -300,7 +305,24 @@ function ModalTambahAdmin({
 
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-1.5">
-              Nomor WhatsApp *
+              Password *
+            </label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="w-full h-11 rounded-lg bg-slate-900 border border-slate-700 px-4 text-white text-sm focus:outline-none focus:border-blue-500"
+              placeholder="Minimal 8 karakter"
+              disabled={loading}
+            />
+            <p className="text-11 text-slate-500 mt-1">
+              Untuk login panel admin
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">
+              Nomor WhatsApp
             </label>
             <input
               type="tel"
@@ -310,12 +332,9 @@ function ModalTambahAdmin({
                 setForm({ ...form, nomorWA: e.target.value.replace(/[^\d]/g, "") })
               }
               className="w-full h-11 rounded-lg bg-slate-900 border border-slate-700 px-4 text-white text-sm focus:outline-none focus:border-blue-500"
-              placeholder="081234567890"
+              placeholder="081234567890 (opsional)"
               disabled={loading}
             />
-            <p className="text-11 text-slate-500 mt-1">
-              Untuk terima OTP login
-            </p>
           </div>
 
           {error && (
@@ -334,7 +353,7 @@ function ModalTambahAdmin({
             </button>
             <button
               onClick={handleSubmit}
-              disabled={loading || !form.nama || !form.username || !form.nomorWA}
+              disabled={loading || !form.nama || !form.username || !form.password}
               className="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 text-white text-sm font-medium transition-colors"
             >
               {loading ? "Menyimpan..." : "Simpan"}
@@ -362,7 +381,8 @@ function ModalEditAdmin({
 }) {
   const [form, setForm] = useState({
     nama: admin.nama,
-    nomorWA: admin.nomorWA,
+    password: "",
+    nomorWA: admin.nomorWA || "",
     aktif: admin.aktif,
   })
   const [loading, setLoading] = useState(false)
@@ -372,11 +392,18 @@ function ModalEditAdmin({
     setLoading(true)
     setError("")
 
+    const payload: Record<string, unknown> = {
+      nama: form.nama,
+      aktif: form.aktif,
+    }
+    if (form.password) payload.password = form.password
+    if (form.nomorWA) payload.nomorWA = form.nomorWA
+
     try {
       const res = await fetch(`/api/admin/users/${admin.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       })
       const data = await res.json()
 
@@ -438,7 +465,21 @@ function ModalEditAdmin({
 
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-1.5">
-              Nomor WhatsApp *
+              Password Baru
+            </label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              className="w-full h-11 rounded-lg bg-slate-900 border border-slate-700 px-4 text-white text-sm focus:outline-none focus:border-blue-500"
+              placeholder="Kosongkan jika tidak diubah"
+              disabled={loading}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-1.5">
+              Nomor WhatsApp
             </label>
             <input
               type="tel"

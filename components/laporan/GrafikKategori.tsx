@@ -75,9 +75,12 @@ export function GrafikKategori({ data }: Props) {
                 outerRadius={80}
                 dataKey="value"
                 labelLine={false}
-                label={({ persentase }) =>
-                  persentase >= 5 ? `${persentase.toFixed(0)}%` : ""
-                }
+                label={(props) => {
+                  const persentase =
+                    (props as unknown as { persentase?: number }).persentase ??
+                    0
+                  return persentase >= 5 ? `${persentase.toFixed(0)}%` : ""
+                }}
               >
                 {chartData.map((_, index) => (
                   <Cell
@@ -93,7 +96,10 @@ export function GrafikKategori({ data }: Props) {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(value: number) => [formatRupiah(value), "Total"]}
+                formatter={(value) => [
+                  formatRupiah(Number(value ?? 0)),
+                  "Total",
+                ]}
               />
             </PieChart>
           </ResponsiveContainer>

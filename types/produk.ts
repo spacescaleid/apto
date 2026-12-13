@@ -23,12 +23,12 @@ export interface Produk {
 export interface ProdukFormData {
   nama: string
   harga: number
-  hargaModal?: number
+  hargaModal?: number | null
   stok: number
   stokMinimal: number
-  barcode?: string
+  barcode?: string | null
   satuan: string
-  kategoriId?: string
+  kategoriId?: string | null
 }
 
 export interface PenerimaanBarangData {

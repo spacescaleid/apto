@@ -195,6 +195,8 @@ export async function GET(request: Request) {
       const totalRevenue = totalRevenueResult._sum.jumlah || 0
 
       for (const admin of admins) {
+        if (!admin.nomorWA) continue
+
         const digestMessage = templateAdminDigest({
           namaAdmin: admin.nama,
           tokosUrgent,

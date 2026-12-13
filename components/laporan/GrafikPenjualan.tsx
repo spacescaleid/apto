@@ -118,9 +118,9 @@ export function GrafikPenjualan({ data, periode }: Props) {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(value: number, name: string) => {
+                formatter={(value, name) => {
                   const label = name === "penjualan" ? "Penjualan" : "Profit"
-                  return [formatRupiah(value), label]
+                  return [formatRupiah(Number(value ?? 0)), label]
                 }}
                 labelStyle={{ color: "#111827", fontWeight: 600 }}
                 cursor={{ fill: "rgba(0,0,0,0.03)" }}
@@ -199,9 +199,9 @@ export function GrafikPenjualan({ data, periode }: Props) {
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
-                formatter={(value: number, name: string) => {
+                formatter={(value, name) => {
                   const label = name === "penjualan" ? "Penjualan" : "Profit"
-                  return [formatRupiah(value), label]
+                  return [formatRupiah(Number(value ?? 0)), label]
                 }}
                 labelStyle={{ color: "#111827", fontWeight: 600 }}
               />

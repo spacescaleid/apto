@@ -1,15 +1,29 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { jwtVerify } from "jose"
+import { checkTokoAccess } from "@/lib/lock/lockLogic"
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || "fallback-secret-ganti-ini-minimum-32-chars"
 )
 
+const SECRET_MISSING = !process.env.JWT_SECRET
+
+function rejectMissingSecret(pathname: string) {
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: "Server misconfigured: JWT_SECRET missing" },
+      { status: 500 }
+    )
+  }
+  return new NextResponse("Server misconfigured: JWT_SECRET missing", {
+    status: 500,
+  })
+}
+
 const PUBLIC_PATHS = [
   "/login",
   "/register",
-  "/locked",
   "/expired",
   "/preview",
   "/admin/login",
@@ -19,11 +33,7 @@ const PUBLIC_API_PATHS = [
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/register",
-  "/api/auth/request-register-otp",
-  "/api/auth/verify-register-otp",
   "/api/admin/login",
-  "/api/admin/request-otp",
-  "/api/admin/verify-otp",
   "/api/device/heartbeat",
   "/api/internal",
   "/api/wa/laporan-harian",
@@ -61,6 +71,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (ADMIN_PATHS.some((p) => pathname.startsWith(p))) {
+    if (SECRET_MISSING) return rejectMissingSecret(pathname)
+
     const adminToken = request.cookies.get("apto-admin-session")?.value
 
     if (!adminToken) {
@@ -84,6 +96,8 @@ export async function proxy(request: NextRequest) {
 
   const token = request.cookies.get("apto-session")?.value
 
+  if (SECRET_MISSING) return rejectMissingSecret(pathname)
+
   if (!token) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -104,39 +118,23 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  if (payload.tokoId) {
-    try {
-      const url = new URL(
-        `/api/internal/lock-check?tokoId=${payload.tokoId}`,
-        request.url
+  // Halaman POS dicek lisensinya di app/(pos)/layout.tsx (lebih dekat ke
+  // halamannya). Di sini hanya API yang perlu dijaga, supaya navigasi halaman
+  // tidak menambah satu query DB per request.
+  if (payload.tokoId && pathname.startsWith("/api/")) {
+    const access = await checkTokoAccess(payload.tokoId)
+
+    if (!access.allowed) {
+      const isAllowed = EXPIRED_ALLOWED_PATHS.some(
+        (p) => pathname === p || pathname.startsWith(p + "/")
       )
-      const res = await fetch(url, {
-        headers: {
-          "x-internal-key": process.env.INTERNAL_API_KEY || "",
-        },
-      })
 
-      if (res.ok) {
-        const data = await res.json()
-
-        if (!data.allowed) {
-          const isAllowed = EXPIRED_ALLOWED_PATHS.some(
-            (p) => pathname === p || pathname.startsWith(p + "/")
-          )
-
-          if (!isAllowed) {
-            if (pathname.startsWith("/api/")) {
-              return NextResponse.json(
-                { error: "License expired", reason: data.reason },
-                { status: 402 }
-              )
-            }
-            return NextResponse.redirect(new URL("/expired", request.url))
-          }
-        }
+      if (!isAllowed) {
+        return NextResponse.json(
+          { error: "License expired", reason: access.reason },
+          { status: 402 }
+        )
       }
-    } catch (err) {
-      console.error("License check error:", err)
     }
   }
 

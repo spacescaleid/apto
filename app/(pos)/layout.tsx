@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
+import { checkTokoAccess } from "@/lib/lock/lockLogic"
 
 export default async function PosLayout({
   children,
@@ -10,6 +11,13 @@ export default async function PosLayout({
 }) {
   const session = await getSession()
   if (!session) redirect("/login")
+
+  // License guard pindah dari proxy ke sini: lebih dekat ke halaman yang
+  // dilindungi, tidak membebani setiap request aset, dan tetap server-side.
+  if (session.tokoId) {
+    const access = await checkTokoAccess(session.tokoId)
+    if (!access.allowed) redirect("/expired")
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-pos-gray-50">

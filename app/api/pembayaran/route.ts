@@ -162,6 +162,7 @@ export async function POST(request: Request) {
 
     // Kirim ke admin (async, tidak block response)
     for (const admin of admins) {
+      if (!admin.nomorWA) continue
       sendWhatsApp({
         target: admin.nomorWA,
         message: notifMessage,

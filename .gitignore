@@ -19,6 +19,10 @@ pnpm-debug.log*
 # misc
 .DS_Store
 *.pem
+*.tsbuildinfo
+
+# local env variants
+.env*.local
 
 # License keys
 tools/private-key.pem

@@ -7,7 +7,6 @@ async function main() {
   console.log("🌱 Seeding database...")
 
   await prisma.reminderLog.deleteMany()
-  await prisma.adminOtp.deleteMany()
   await prisma.admin.deleteMany()
   await prisma.rekening.deleteMany()
   await prisma.itemTransaksi.deleteMany()
@@ -28,10 +27,10 @@ async function main() {
     data: {
       nama: "Admin Apto",
       username: "admin",
-      nomorWA: "6283176383117", // GANTI dengan nomor WA kamu
+      password: await bcrypt.hash("admin12345", 10),
     },
   })
-  console.log("✓ Admin dibuat (username: admin)")
+  console.log("✓ Admin dibuat (username: admin, password: admin12345)")
 
   // ============================================
   // REKENING
@@ -66,7 +65,8 @@ async function main() {
       telepon: "6281234567890",
       tipeAkses: "TRIAL",
       statusAktif: true,
-      jatuhTempo: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      // Akun demo: 10 tahun, biar showcase portfolio tidak pernah kedaluwarsa
+      jatuhTempo: new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000),
       waNumber: "6281234567890",
     },
   })
@@ -170,7 +170,7 @@ async function main() {
   console.log("")
   console.log("🔐 Login Admin:")
   console.log("   Username: admin")
-  console.log("   OTP dikirim ke WA admin")
+  console.log("   Password: admin12345")
   console.log("")
 }
 

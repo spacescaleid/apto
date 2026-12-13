@@ -1,9 +1,7 @@
 import { SignJWT, jwtVerify } from "jose"
 import { cookies } from "next/headers"
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "fallback-secret-ganti-ini-minimum-32-chars"
-)
+import bcrypt from "bcryptjs"
+import { getJwtSecret } from "./jwtSecret"
 
 const ADMIN_COOKIE = "apto-admin-session"
 const SESSION_DURATION = 60 * 60 * 24 * 7
@@ -19,7 +17,7 @@ export async function createAdminSession(payload: AdminSession) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(JWT_SECRET)
+    .sign(getJwtSecret())
 
   const cookieStore = await cookies()
   cookieStore.set(ADMIN_COOKIE, token, {
@@ -37,7 +35,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     const token = cookieStore.get(ADMIN_COOKIE)?.value
     if (!token) return null
 
-    const { payload } = await jwtVerify(token, JWT_SECRET)
+    const { payload } = await jwtVerify(token, getJwtSecret())
     return payload as unknown as AdminSession
   } catch {
     return null
@@ -49,9 +47,13 @@ export async function clearAdminSession() {
   cookieStore.delete(ADMIN_COOKIE)
 }
 
-/**
- * Generate 6-digit OTP
- */
-export function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 10)
+}
+
+export async function verifyPassword(
+  password: string,
+  hash: string
+): Promise<boolean> {
+  return bcrypt.compare(password, hash)
 }

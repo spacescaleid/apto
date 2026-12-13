@@ -8,11 +8,6 @@ interface SendMessageParams {
 export async function sendWhatsApp({ target, message }: SendMessageParams) {
   const token = process.env.FONNTE_TOKEN
 
-  console.log("========== SEND WA ==========")
-  console.log("Token (5 char):", token?.substring(0, 5) + "...")
-  console.log("Token length:", token?.length)
-  console.log("Target awal:", target)
-
   if (!token) {
     console.warn("FONNTE_TOKEN not set, skipping WA")
     return { success: false, error: "Token not configured" }
@@ -27,9 +22,6 @@ export async function sendWhatsApp({ target, message }: SendMessageParams) {
   } else if (phoneNumber.startsWith("8")) {
     phoneNumber = "62" + phoneNumber
   }
-
-  console.log("Target akhir (normalized):", phoneNumber)
-  console.log("=============================")
 
   try {
     const formData = new URLSearchParams()
@@ -47,10 +39,6 @@ export async function sendWhatsApp({ target, message }: SendMessageParams) {
     })
 
     const data = await res.json()
-
-    console.log("========== FONNTE RESPONSE ==========")
-    console.log("Full response:", JSON.stringify(data, null, 2))
-    console.log("=====================================")
 
     if (!data.status) {
       return {

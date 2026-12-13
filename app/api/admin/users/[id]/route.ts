@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { getAdminSession } from "@/lib/adminAuth"
+import { getAdminSession, hashPassword } from "@/lib/adminAuth"
 import { z } from "zod"
 
 const updateSchema = z.object({
   nama: z.string().min(2).optional(),
+  password: z.string().min(8, "Password minimal 8 karakter").optional(),
   nomorWA: z
     .string()
     .min(10)
@@ -44,9 +45,18 @@ export async function PUT(
       )
     }
 
-    const updateData: { nama?: string; nomorWA?: string; aktif?: boolean } = {}
+    const updateData: {
+      nama?: string
+      password?: string
+      nomorWA?: string
+      aktif?: boolean
+    } = {}
 
     if (data.nama) updateData.nama = data.nama.trim()
+
+    if (data.password) {
+      updateData.password = await hashPassword(data.password)
+    }
 
     if (data.nomorWA) {
       let nomorWA = data.nomorWA.trim()
@@ -133,7 +143,7 @@ export async function DELETE(
       )
     }
 
-    // Hard delete (cascade akan hapus OTP juga)
+    // Hard delete
     await db.admin.delete({ where: { id } })
 
     return NextResponse.json({ success: true })

@@ -4,7 +4,6 @@ import { hashPin } from "@/lib/auth"
 import { z } from "zod"
 
 const registerSchema = z.object({
-  verificationToken: z.string().min(1, "Verifikasi OTP dulu"),
   namaToko: z.string().min(2, "Nama toko minimal 2 karakter").max(100),
   namaOwner: z.string().min(2, "Nama pemilik minimal 2 karakter").max(100),
   telepon: z
@@ -36,34 +35,7 @@ export async function POST(request: Request) {
 
     const telepon = normalizePhone(data.telepon)
 
-    // Verifikasi bahwa nomor sudah OTP-verified
-    const otpRecord = await db.tokoRegisterOtp.findUnique({
-      where: { id: data.verificationToken },
-    })
-
-    if (!otpRecord || otpRecord.telepon !== telepon || !otpRecord.verified) {
-      return NextResponse.json(
-        {
-          error:
-            "Verifikasi OTP tidak valid. Silakan ulang dari step verifikasi nomor.",
-        },
-        { status: 400 }
-      )
-    }
-
-    // Cek OTP tidak terlalu lama (max 30 menit setelah verified)
-    const otpAgeMs = Date.now() - otpRecord.createdAt.getTime()
-    if (otpAgeMs > 30 * 60 * 1000) {
-      return NextResponse.json(
-        {
-          error:
-            "Verifikasi sudah kadaluarsa. Silakan ulang dari step verifikasi nomor.",
-        },
-        { status: 400 }
-      )
-    }
-
-    // Cek duplikat telepon (double check)
+    // Cek duplikat telepon
     const existing = await db.toko.findUnique({
       where: { telepon },
     })
@@ -118,11 +90,6 @@ export async function POST(request: Request) {
       }
 
       return toko
-    })
-
-    // Hapus semua OTP untuk nomor ini (cleanup)
-    await db.tokoRegisterOtp.deleteMany({
-      where: { telepon },
     })
 
     return NextResponse.json({

@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -295,43 +296,12 @@ model Admin {
   id       String  @id @default(cuid())
   nama     String
   username String  @unique
-  nomorWA  String  @unique
+  password String
+  nomorWA  String? @unique
   aktif    Boolean @default(true)
-
-  otps AdminOtp[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
-
-model AdminOtp {
-  id        String   @id @default(cuid())
-  adminId   String
-  kode      String
-  expiredAt DateTime
-  digunakan Boolean  @default(false)
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now())
-
-  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
-
-  @@index([adminId, digunakan])
-  @@index([kode])
-}
-
-// ============================================
-// REGISTER OTP (untuk verifikasi nomor WA sebelum daftar)
-// ============================================
-model TokoRegisterOtp {
-  id        String   @id @default(cuid())
-  telepon   String
-  kode      String
-  expiredAt DateTime
-  verified  Boolean  @default(false)
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now())
-
-  @@index([telepon, verified])
 }
 
 model ReminderLog {

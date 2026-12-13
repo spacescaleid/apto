@@ -1,11 +1,8 @@
-﻿import { SignJWT, jwtVerify } from "jose"
+import { SignJWT, jwtVerify } from "jose"
 import { cookies } from "next/headers"
 import bcrypt from "bcryptjs"
+import { getJwtSecret } from "./jwtSecret"
 import type { SessionPayload } from "@/types"
-
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "fallback-secret-ganti-ini-minimum-32-chars"
-)
 
 const COOKIE_NAME = "apto-session"
 const SESSION_DURATION = 60 * 60 * 24 * 7 // 7 hari
@@ -26,7 +23,7 @@ export async function createSession(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(JWT_SECRET)
+    .sign(getJwtSecret())
 
   return token
 }
@@ -49,7 +46,7 @@ export async function getSession(): Promise<SessionPayload | null> {
 
     if (!token) return null
 
-    const { payload } = await jwtVerify(token, JWT_SECRET)
+    const { payload } = await jwtVerify(token, getJwtSecret())
     return payload as unknown as SessionPayload
   } catch {
     return null
