@@ -77,7 +77,11 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url)
-    const periode = (searchParams.get("periode") || "hari-ini") as Periode
+    const periodeParam = searchParams.get("periode") || "hari-ini"
+    const VALID_PERIODE: Periode[] = ["hari-ini", "kemarin", "7-hari", "30-hari"]
+    const periode: Periode = VALID_PERIODE.includes(periodeParam as Periode)
+      ? (periodeParam as Periode)
+      : "hari-ini"
 
     const { start, end } = getPeriodeDate(periode)
 

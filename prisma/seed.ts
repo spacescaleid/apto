@@ -151,12 +151,151 @@ async function main() {
   // ============================================
   // PELANGGAN
   // ============================================
-  await prisma.pelanggan.create({
+  const pelangganBudi = await prisma.pelanggan.create({
     data: { tokoId: toko.id, nama: "Pak Budi", telepon: "081234567891" },
   })
   await prisma.pelanggan.create({
     data: { tokoId: toko.id, nama: "Bu Rini", telepon: "081234567892" },
   })
+
+  // ============================================
+  // TRANSAKSI DEMO (biar laporan & grafik tidak kosong)
+  // ============================================
+  const owner = await prisma.user.findFirstOrThrow({
+    where: { tokoId: toko.id, role: "OWNER" },
+  })
+  const semuaProduk = await prisma.produk.findMany({ where: { tokoId: toko.id } })
+
+  const pick = (nama: string) => {
+    const p = semuaProduk.find((x) => x.nama === nama)
+    if (!p) throw new Error(`Produk seed tidak ditemukan: ${nama}`)
+    return p
+  }
+
+  // 7 hari ke belakang, jumlah transaksi bervariasi supaya grafik terlihat wajar
+  const polaHarian = [4, 6, 3, 7, 5, 8, 6]
+  const menu = [
+    "Indomie Goreng",
+    "Teh Botol Sosro",
+    "Chitato 68g",
+    "Aqua 600ml",
+    "Surya Batangan",
+    "Gula Pasir 1kg",
+  ]
+
+  let nomorUrut = 1
+  for (let hari = 0; hari < polaHarian.length; hari++) {
+    const tanggal = new Date()
+    tanggal.setDate(tanggal.getDate() - (polaHarian.length - 1 - hari))
+
+    for (let t = 0; t < polaHarian[hari]; t++) {
+      const jam = 8 + ((t * 2) % 12)
+      tanggal.setHours(jam, (t * 7) % 60, 0, 0)
+
+      // Ambil 1-3 produk per transaksi
+      const jumlahItem = 1 + (t % 3)
+      const dipilih = []
+      for (let i = 0; i < jumlahItem; i++) {
+        const produk = pick(menu[(t + i) % menu.length])
+        const qty = 1 + ((t + i) % 2)
+        dipilih.push({
+          produk,
+          qty,
+          subtotal: produk.harga * qty,
+        })
+      }
+
+      const subtotal = dipilih.reduce((s, d) => s + d.subtotal, 0)
+      const metode = t % 3 === 0 ? "QRIS" : t % 2 === 0 ? "TRANSFER" : "TUNAI"
+      const dibayar = Math.ceil(subtotal / 5000) * 5000
+
+      const trx = await prisma.transaksi.create({
+        data: {
+          tokoId: toko.id,
+          userId: owner.id,
+          nomorStruk: `TRX-DEMO-${String(nomorUrut).padStart(4, "0")}`,
+          subtotal,
+          diskon: 0,
+          total: subtotal,
+          metodeBayar: metode,
+          dibayar,
+          kembalian: dibayar - subtotal,
+          status: "SELESAI",
+          createdAt: tanggal,
+          items: {
+            create: dipilih.map((d) => ({
+              produkId: d.produk.id,
+              namaProduk: d.produk.nama,
+              hargaSatuan: d.produk.harga,
+              hargaModal: d.produk.hargaModal,
+              jumlah: d.qty,
+              subtotal: d.subtotal,
+            })),
+          },
+        },
+      })
+
+      // Kurangi stok sesuai penjualan demo
+      for (const d of dipilih) {
+        await prisma.produk.update({
+          where: { id: d.produk.id },
+          data: { stok: { decrement: d.qty } },
+        })
+      }
+
+      nomorUrut++
+    }
+  }
+
+  console.log(`✓ ${nomorUrut - 1} transaksi demo dibuat (7 hari terakhir)`)
+
+  // ============================================
+  // SATU HUTANG DEMO
+  // ============================================
+  const produkHutang = pick("Beras Premium 1kg")
+  const nominalHutang = produkHutang.harga * 2
+
+  const trxHutang = await prisma.transaksi.create({
+    data: {
+      tokoId: toko.id,
+      userId: owner.id,
+      pelangganId: pelangganBudi.id,
+      nomorStruk: "TRX-DEMO-HUTANG",
+      subtotal: nominalHutang,
+      diskon: 0,
+      total: nominalHutang,
+      metodeBayar: "TUNAI",
+      dibayar: 0,
+      kembalian: 0,
+      status: "HUTANG",
+      createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+      items: {
+        create: [
+          {
+            produkId: produkHutang.id,
+            namaProduk: produkHutang.nama,
+            hargaSatuan: produkHutang.harga,
+            hargaModal: produkHutang.hargaModal,
+            jumlah: 2,
+            subtotal: nominalHutang,
+          },
+        ],
+      },
+    },
+  })
+
+  await prisma.hutang.create({
+    data: {
+      pelangganId: pelangganBudi.id,
+      transaksiId: trxHutang.id,
+      jumlah: nominalHutang,
+      dibayar: 0,
+      sisa: nominalHutang,
+      status: "BELUM_LUNAS",
+    },
+  })
+
+  console.log("✓ 1 hutang demo dibuat (Pak Budi)")
 
   console.log("")
   console.log("═══════════════════════════════════════")
