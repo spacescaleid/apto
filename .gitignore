@@ -28,3 +28,8 @@ pnpm-debug.log*
 tools/private-key.pem
 tools/public-key.pem
 tools/license-history.json
+.vercel
+.env*
+
+# kredensial lokal (jangan commit)
+.admin-password.txt
