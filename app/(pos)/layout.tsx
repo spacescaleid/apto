@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
+import { DemoBadge } from "@/components/demo/DemoBadge"
 import { checkTokoAccess } from "@/lib/lock/lockLogic"
 
 export default async function PosLayout({
@@ -22,8 +23,9 @@ export default async function PosLayout({
   return (
     <div className="flex h-screen overflow-hidden bg-pos-gray-50">
       <Sidebar session={session} />
-      <main className="flex-1 overflow-hidden pb-nav md:pb-0">
-        {children}
+      <main className="flex-1 flex flex-col overflow-hidden pb-nav md:pb-0">
+        <DemoBadge />
+        <div className="flex-1 overflow-hidden">{children}</div>
       </main>
       <BottomNav session={session} />
     </div>

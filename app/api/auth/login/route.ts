@@ -88,7 +88,7 @@ export async function POST(request: Request) {
 
     await setSessionCookie(token)
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       user: {
         nama: matchedUser.nama,
@@ -96,6 +96,21 @@ export async function POST(request: Request) {
         toko: toko.nama,
       },
     })
+
+    // Penanda mode demo. Non-httpOnly karena hanya untuk UI, bukan otorisasi.
+    // Hanya nomor toko showcase yang mendapat sandbox.
+    const nomorDemo = process.env.DEMO_PHONE || "6281234567890"
+    if (normalizedPhone === nomorDemo) {
+      response.cookies.set("apto-demo", "1", {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 7,
+        path: "/",
+      })
+    }
+
+    return response
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

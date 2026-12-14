@@ -99,8 +99,28 @@ Build di Vercel sudah otomatis menjalankan `prisma generate` lewat `postinstall`
 - Jangan commit `.env`. File `.env*` sudah di-ignore.
 - `prisma studio` hanya untuk lokal, jangan diekspos.
 
+## Mode demo per-browser (sandbox)
+
+Akun demo sengaja diberi hak OWNER supaya pengunjung bisa mencoba semua fitur. Untuk mencegah data showcase dirusak, perubahan mereka **tidak pernah dikirim ke server**.
+
+Cara kerjanya:
+
+1. Login dengan nomor `DEMO_PHONE` (default `6281234567890`) memasang cookie `apto-demo=1`. Cookie ini non-httpOnly karena hanya menandai UI, bukan otorisasi.
+2. `components/demo/DemoSandbox.tsx` memotong `window.fetch`. Semua `GET /api/produk|kategori|pelanggan|toko|user|wa/settings|laporan` dipanggil ke server lalu ditimpa lapisan `localStorage` key `apto-demo-sandbox`.
+3. Semua `POST/PUT/DELETE` untuk data toko dijawab lokal dengan bentuk JSON yang sama, tanpa menyentuh jaringan. Endpoint berefek samping (`/api/pembayaran` yang menulis file, `/api/wa/*` yang mengirim pesan, `/api/license/activate`) hanya dibalas `{ success: true }`.
+4. Banner "Mode demo" di atas konten punya tombol Reset yang menghapus lapisan dan memuat ulang.
+5. Logout menghapus cookie demo dan seluruh lapisan.
+
+Konsekuensi yang perlu diketahui:
+
+- Perubahan demo hilang bila pengunjung membersihkan cache/localStorage browser. Itu memang sifat desainnya.
+- Angka laporan demo adalah penjumlahan dari transaksi yang dibuat pengunjung, ditambahkan ke angka server. Total dan jumlah transaksi akurat; margin bisa sedikit berbeda dari hitungan server murni.
+- Kalau `DEMO_PHONE` diubah, sesi demo lama tetap memakai cookie lama sampai logout atau kedaluwarsa.
+- Untuk menutup total fitur demo, set `NEXT_PUBLIC_SHOW_DEMO_ACCOUNT=false` (kartu hilang) dan pastikan tidak ada yang tahu nomor demo.
+
 ## Yang belum beres
 
 - 15 komponen masih 0 byte dan tidak diimpor: `components/layout/Header.tsx`, `components/lock/*`, `components/kasir/ProdukGrid.tsx`, dan lain-lain. Aman untuk build, tapi sebaiknya dihapus supaya repo bersih.
 - `app/api/wa/route.ts` dan `app/api/wa/test/route.ts` duplikat dengan `lib/wa/test/route.ts`. Belum dibersihkan.
 - Fitur WhatsApp (laporan harian, OTP, notif pembayaran) tidak berfungsi tanpa `FONNTE_TOKEN`. Kalau mau dihidupkan lagi, ganti provider di `lib/wa/fonnte.ts`.
+- `GET /api/rekening` masih global, tidak difilter per toko. Di mode demo endpoint ini tidak dilapisi, tapi karena hanya berisi data rekening operator, risikonya kecil.

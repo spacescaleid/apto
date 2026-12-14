@@ -4,6 +4,7 @@ import { useState, useMemo } from "react"
 import { Search } from "lucide-react"
 import { useKasirStore } from "@/store/kasirStore"
 import { useDebounce } from "@/hooks/useDebounce"
+import { useProduk, useKategori } from "@/hooks/useProduk"
 import { showToast } from "@/components/ui"
 import { ProdukCard } from "./ProdukCard"
 import { KategoriFilter } from "./KategoriFilter"
@@ -12,6 +13,7 @@ import { FloatingBar } from "./FloatingBar"
 import { ModalBayar } from "./ModalBayar"
 import { Modal } from "@/components/ui"
 import { EmptyState } from "@/components/ui"
+import { Skeleton } from "@/components/ui"
 import { Package } from "lucide-react"
 
 interface ProdukData {
@@ -32,11 +34,13 @@ interface KategoriData {
 }
 
 interface Props {
-  produk: ProdukData[]
-  kategori: KategoriData[]
+  // Opsional: bila tidak diberikan, data diambil lewat /api. Semua halaman
+  // memakai jalur ini supaya lapisan sandbox demo berlaku seragam.
+  produk?: ProdukData[]
+  kategori?: KategoriData[]
 }
 
-export function KasirView({ produk, kategori }: Props) {
+export function KasirView({ produk, kategori }: Props = {}) {
   const [search, setSearch] = useState("")
   const [kategoriAktif, setKategoriAktif] = useState<string | null>(null)
   const [showBayar, setShowBayar] = useState(false)
@@ -46,8 +50,35 @@ export function KasirView({ produk, kategori }: Props) {
 
   const { tambahItem, kurangiItem, getItem } = useKasirStore()
 
+  const { data: produkData, isLoading: loadingProduk } = useProduk()
+  const { data: kategoriData, isLoading: loadingKategori } = useKategori()
+
+  const produkList: ProdukData[] = useMemo(() => {
+    if (produk) return produk
+    return (produkData?.produk ?? [])
+      .filter((p) => p.aktif !== false)
+      .map((p) => ({
+        id: p.id,
+        nama: p.nama,
+        harga: p.harga,
+        hargaModal: p.hargaModal,
+        stok: p.stok,
+        stokMinimal: p.stokMinimal,
+        satuan: p.satuan,
+        kategori: p.kategori?.nama ?? null,
+        barcode: p.barcode,
+      }))
+  }, [produk, produkData])
+
+  const kategoriList: KategoriData[] = useMemo(() => {
+    if (kategori) return kategori
+    return (kategoriData?.kategori ?? []).map((k) => ({ id: k.id, nama: k.nama }))
+  }, [kategori, kategoriData])
+
+  const loading = !produk && (loadingProduk || loadingKategori)
+
   const produkFiltered = useMemo(() => {
-    return produk.filter((p) => {
+    return produkList.filter((p) => {
       const searchLower = debouncedSearch.toLowerCase()
       const matchSearch =
         !debouncedSearch ||
@@ -58,7 +89,7 @@ export function KasirView({ produk, kategori }: Props) {
 
       return matchSearch && matchKategori
     })
-  }, [produk, debouncedSearch, kategoriAktif])
+  }, [produkList, debouncedSearch, kategoriAktif])
 
   const handleTambah = (p: ProdukData) => {
     const result = tambahItem({
@@ -96,7 +127,7 @@ export function KasirView({ produk, kategori }: Props) {
           </div>
 
           <KategoriFilter
-            kategoris={kategori}
+            kategoris={kategoriList}
             aktif={kategoriAktif}
             onChange={setKategoriAktif}
           />
@@ -104,7 +135,13 @@ export function KasirView({ produk, kategori }: Props) {
 
         {/* Grid Produk */}
         <div className="flex-1 overflow-y-auto p-4">
-          {produkFiltered.length === 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-28 w-full" />
+              ))}
+            </div>
+          ) : produkFiltered.length === 0 ? (
             <EmptyState
               icon={<Package className="w-12 h-12" />}
               title={

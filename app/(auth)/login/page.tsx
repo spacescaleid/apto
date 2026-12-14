@@ -45,7 +45,7 @@ export default async function LoginPage() {
 
           {SHOW_DEMO && (
             <p className="mt-2 text-center text-11 text-pos-gray-400">
-              login sebagai kasir pakai PIN 222222
+              PIN kasir 222222 · perubahan hanya tersimpan di browser Anda
             </p>
           )}
         </div>

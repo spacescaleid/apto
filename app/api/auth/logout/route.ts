@@ -3,5 +3,10 @@ import { clearSession } from "@/lib/auth"
 
 export async function POST() {
   await clearSession()
-  return NextResponse.json({ success: true })
+
+  const response = NextResponse.json({ success: true })
+  // Cabut penanda sandbox demo supaya browser kembali ke mode normal.
+  response.cookies.delete("apto-demo")
+
+  return response
 }

@@ -2,6 +2,7 @@
 import { Inter, JetBrains_Mono } from "next/font/google"
 import { ToastProvider } from "@/components/ui"
 import { QueryProvider } from "@/components/providers/QueryProvider"
+import { DemoSandbox } from "@/components/demo/DemoSandbox"
 import "./globals.css"
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export default function RootLayout({
     >
       <body className="font-sans">
         <QueryProvider>
+          <DemoSandbox />
           {children}
           <ToastProvider />
         </QueryProvider>
