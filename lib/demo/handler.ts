@@ -11,7 +11,7 @@ import {
   mergeLaporan,
   transaksiDemoBaru,
 } from "./apply"
-import { mutateOverlay, readOverlay } from "./store"
+import { mutateOverlay, readOverlay, resetSandbox } from "./store"
 import type { DemoKategori, DemoPelanggan, DemoProduk, DemoUser } from "./types"
 
 function json(body: unknown, status = 200): Response {
@@ -55,6 +55,16 @@ export async function handleDemoRequest(
   const { path, query } = pecahUrl(input)
 
   if (!path.startsWith("/api/")) return null
+
+  // Logout: teruskan ke server supaya cookie sesi dicabut, lalu bersihkan
+  // lapisan sandbox agar sesi demo berikutnya mulai dari data bersih.
+  if (path === "/api/auth/logout" && method === "POST") {
+    const res = await asli(input, init)
+    resetSandbox()
+    // Jaring pengaman: server menghapus cookie, tapi pastikan juga di klien.
+    document.cookie = "apto-demo=; Path=/; Max-Age=0"
+    return res
+  }
 
   // ==== GET (tulis ulang respons dengan overlay) ====
   if (method === "GET") {
